@@ -37,57 +37,116 @@ google = oauth.register(
         'scope': 'openid email profile'
     }
 )
+
+
 @app.route('/auth/google')
 def google_login():
     redirect_uri = url_for('google_callback', _external=True)
     return google.authorize_redirect(redirect_uri)
+
+
 @app.route('/auth/google/callback')
 def google_callback():
     try:
         token = google.authorize_access_token()
+
         user_info = token.get('userinfo')
+
         if not user_info:
-            user_info = google.get('https://www.googleapis.com/oauth2/v3/userinfo').json()
+            user_info = google.get(
+                'https://www.googleapis.com/oauth2/v3/userinfo'
+            ).json()
 
-        # Session store mapping
-        session.permanent = True
-        session['user_id'] = user_info.get('sub') or user_info.get('email')
-        session['user_email'] = user_info.get('email')
-        session['user_name'] = user_info.get('name')
-        session['user_pic'] = user_info.get('picture')
+        # Get Google account information
+        user_email = (user_info.get('email') or '').strip().lower()
+        user_name = user_info.get('name') or 'Google User'
+        user_pic = user_info.get('picture')
 
-        # --- নতুন ইউজার ডেটাবেজে অটো-সেভ করার লজিক ---
+        if not user_email:
+            raise Exception("Google email not found.")
+
+        # Find or create user in SQLite database
         with db() as con:
-            user = con.execute("SELECT * FROM users WHERE email = ?", (session['user_email'],)).fetchone()
+
+            user = con.execute(
+                "SELECT id FROM users WHERE LOWER(email) = ?",
+                (user_email,)
+            ).fetchone()
+
             if not user:
                 con.execute(
-                    "INSERT INTO users (name, email, password_hash, profile_pic) VALUES (?, ?, ?, ?)",
-                    (session['user_name'], session['user_email'], "GOOGLE_AUTH", session['user_pic'])
+                    """
+                    INSERT INTO users
+                    (name, email, password_hash, profile_pic)
+                    VALUES (?, ?, ?, ?)
+                    """,
+                    (user_name, user_email, "GOOGLE_AUTH", user_pic)
                 )
                 con.commit()
+
             else:
                 con.execute(
-                    "UPDATE users SET profile_pic = ?, name = ? WHERE email = ?",
-                    (session['user_pic'], session['user_name'], session['user_email'])
+                    """
+                    UPDATE users
+                    SET profile_pic = ?, name = ?
+                    WHERE LOWER(email) = ?
+                    """,
+                    (user_pic, user_name, user_email)
                 )
                 con.commit()
-        # ---------------------------------------------
 
-        flash(f"Welcome, {session['user_name']}! You have been logged in successfully.", "success")
-        
-        return redirect(url_for('home')) 
-        
+            # Get actual SQLite user ID
+            db_user = con.execute(
+                "SELECT id FROM users WHERE LOWER(email) = ?",
+                (user_email,)
+            ).fetchone()
+
+        if not db_user:
+            raise Exception("User not found in database.")
+
+        # Clear old Google session ID
+        session.clear()
+        session.permanent = True
+
+        # Set actual SQLite user ID
+        session['user_id'] = int(db_user['id'])
+        session['user_email'] = user_email
+        session['user_name'] = user_name
+        session['user_pic'] = user_pic
+
+        # GOOGLE LOGIN DEBUG
+        print("\n===== GOOGLE LOGIN DEBUG =====")
+        print("Google Email:", session.get('user_email'))
+        print("SQLite User ID:", repr(session.get('user_id')))
+        print("================================\n")
+
+        flash(
+            f"Welcome, {user_name}! You have been logged in successfully.",
+            "success"
+        )
+
+        return redirect(url_for('home'))
+
     except Exception as e:
-        print(f"GOOGLE OAUTH ERROR: {e}")
+        print("GOOGLE OAUTH ERROR:", str(e))
         flash(f"Login failed: {str(e)}", "danger")
         return redirect(url_for('login'))
+
+
 SUPPORTED_LANGUAGES = {
     "bn": "Bangla",
     "en": "English",
     "ko": "Korean"
 }
+
+
 socketio = SocketIO(app, cors_allowed_origins="*")
-DB_PATH = os.path.join(os.path.dirname(__file__), "knn.db")
+
+
+DB_PATH = os.path.join(
+    os.path.dirname(__file__),
+    "knn.db"
+)
 
 
 # ---------------- DATABASE ----------------
@@ -581,6 +640,16 @@ def favorite_api():
 def chat_page():
     uid = session["user_id"]
     with db() as con:
+        # বর্তমান লগইন করা ইউজারের নিজস্ব নাম বা ইমেইল ডেটাবেজ থেকে আনা হচ্ছে
+        current_user = con.execute("SELECT name, email FROM users WHERE id=?", (uid,)).fetchone()
+        
+        if current_user and current_user["name"] and current_user["name"].strip():
+            current_user_name = current_user["name"]
+        elif current_user and current_user["email"]:
+            current_user_name = current_user["email"].split('@')[0]
+        else:
+            current_user_name = "User"
+
         chats = con.execute("""SELECT c.id AS conversation_id,
             CASE WHEN c.user1_id=? THEN u2.id ELSE u1.id END AS other_user_id,
             CASE WHEN c.user1_id=? THEN u2.name ELSE u1.name END AS other_name,
@@ -589,137 +658,414 @@ def chat_page():
             JOIN users u2 ON u2.id=c.user2_id
             WHERE c.user1_id=? OR c.user2_id=? ORDER BY c.id DESC""",
             (uid, uid, uid, uid, uid)).fetchall()
+            
     return render_template("chat.html", chats=chats, languages=SUPPORTED_LANGUAGES,
                            selected_language=current_user_language(uid),
-                           current_user_id=uid)
+                           current_user_id=uid,
+                           current_user_name=current_user_name)
 
+
+
+# =====================================
+# START PRIVATE CHAT
+# =====================================
 
 @app.route("/api/chat/start", methods=["POST"])
 @login_required
 def start_chat():
-    data = request.get_json(silent=True) or {}
-    email = str(data.get("email", "")).strip().lower()
-    if not email:
-        return jsonify({"error": "Enter your friend's registered email."}), 400
-    uid = session["user_id"]
-    with db() as con:
-        friend = con.execute("SELECT id,name FROM users WHERE email=?", (email,)).fetchone()
-        if not friend:
-            return jsonify({"error": "No KNN account found for that email. Ask your friend to register first."}), 404
-        if friend["id"] == uid:
-            return jsonify({"error": "You cannot chat with yourself."}), 400
-        u1, u2 = sorted((uid, friend["id"]))
-        con.execute("INSERT OR IGNORE INTO conversations (user1_id,user2_id) VALUES (?,?)", (u1, u2))
-        conv = con.execute("SELECT id FROM conversations WHERE user1_id=? AND user2_id=?", (u1, u2)).fetchone()
-    return jsonify({"conversation_id": conv["id"], "friend_name": friend["name"],
-                    "redirect": url_for("chat_page", conversation=conv["id"])})
+    try:
+        # JSON অথবা Form data support
+        data = request.get_json(silent=True) or request.form or {}
 
+        friend_email = str(
+            data.get("friend_email") or data.get("email") or ""
+        ).strip().lower()
+
+        if not friend_email:
+            return jsonify({
+                "error": "Please provide a friend's email."
+            }), 400
+
+        current_uid = str(session.get("user_id"))
+
+        with db() as con:
+            curr_user = con.execute(
+                "SELECT id, email FROM users WHERE id=? OR email=?",
+                (current_uid, session.get("user_email"))
+            ).fetchone()
+
+            if not curr_user:
+                return jsonify({
+                    "error": "Current user not found."
+                }), 404
+
+            my_id = str(curr_user["id"])
+
+            # Self Chat
+            if (
+                friend_email == "self"
+                or friend_email == curr_user["email"].lower()
+            ):
+                friend_id = my_id
+
+            else:
+                friend = con.execute(
+                    "SELECT id FROM users WHERE LOWER(email)=?",
+                    (friend_email,)
+                ).fetchone()
+
+                if not friend:
+                    return jsonify({
+                        "error": "User not found."
+                    }), 404
+
+                friend_id = str(friend["id"])
+
+            # Check existing conversation
+            existing = con.execute("""
+                SELECT id
+                FROM conversations
+                WHERE (user1_id = ? AND user2_id = ?)
+                   OR (user1_id = ? AND user2_id = ?)
+            """, (
+                my_id,
+                friend_id,
+                friend_id,
+                my_id
+            )).fetchone()
+
+            if existing:
+                cid = existing["id"]
+
+            else:
+                cur = con.execute("""
+                    INSERT INTO conversations (user1_id, user2_id)
+                    VALUES (?, ?)
+                """, (my_id, friend_id))
+
+                con.commit()
+                cid = cur.lastrowid
+
+        return jsonify({
+            "conversation_id": cid
+        })
+
+    except Exception as e:
+        print("Start Chat Error:", str(e))
+        return jsonify({
+            "error": str(e)
+        }), 500
+
+
+# =====================================
+# CHECK CONVERSATION ACCESS
+# =====================================
 
 def can_access_conversation(uid, cid):
     with db() as con:
-        return con.execute("SELECT id FROM conversations WHERE id=? AND (user1_id=? OR user2_id=?)",
-                           (cid, uid, uid)).fetchone() is not None
+        conv = con.execute("""
+            SELECT id
+            FROM conversations
+            WHERE id=?
+              AND (user1_id=? OR user2_id=?)
+        """, (
+            str(cid),
+            str(uid),
+            str(uid)
+        )).fetchone()
 
+        return conv is not None
+
+
+# =====================================
+# LOAD CHAT MESSAGES
+# =====================================
 
 @app.route("/api/chat/<int:cid>/messages")
 @login_required
 def chat_messages(cid):
-    uid = session["user_id"]
+
+    uid = session.get("user_id")
+
     if not can_access_conversation(uid, cid):
-        return jsonify({"error": "Conversation not found."}), 404
+        return jsonify({
+            "error": "Conversation not found."
+        }), 404
+
     with db() as con:
-        rows = con.execute("""SELECT m.id,m.sender_id,u.name AS sender_name,m.original_text,
-            m.source_language,m.translated_text,m.target_language,m.translation_status,m.created_at
-            FROM chat_messages m JOIN users u ON u.id=m.sender_id
-            WHERE m.conversation_id=? ORDER BY m.id ASC LIMIT 300""", (cid,)).fetchall()
-    return jsonify({"messages": [dict(r) for r in rows]})
+        rows = con.execute("""
+            SELECT
+                m.id,
+                m.sender_id,
+                u.name AS sender_name,
+                m.original_text,
+                m.source_language,
+                m.translated_text,
+                m.target_language,
+                m.translation_status,
+                m.created_at
+            FROM chat_messages m
+            JOIN users u ON u.id = m.sender_id
+            WHERE m.conversation_id=?
+            ORDER BY m.id ASC
+            LIMIT 300
+        """, (cid,)).fetchall()
+
+    return jsonify({
+        "messages": [dict(r) for r in rows]
+    })
+
+
+# =====================================
+# SOCKET.IO JOIN CHAT
+# =====================================
 
 
 @socketio.on("join_chat")
 def socket_join_chat(data):
+
     data = data or {}
-    uid = session.get("user_id") or data.get("user_id")
-    
+    uid = session.get("user_id")
+
+    # Check login
     if not uid:
-        emit("chat_error", {"error": "Please log in first."})
+        emit("chat_error", {
+            "error": "Please log in first."
+        })
         return
+
+    # Validate conversation ID
     try:
         cid = int(data.get("conversation_id", 0))
     except (TypeError, ValueError):
-        emit("chat_error", {"error": "Invalid conversation."})
+        emit("chat_error", {
+            "error": "Invalid conversation."
+        })
         return
-    if not can_access_conversation(uid, cid):
-        emit("chat_error", {"error": "You do not have access to this conversation."})
-        return
-    join_room(f"conversation_{cid}")
-    emit("joined_chat", {"conversation_id": cid})
 
+    # Debug information
+    print("\n===== FINAL CHAT DEBUG =====")
+    print("Session UID:", repr(uid), type(uid))
+    print("Conversation ID:", repr(cid), type(cid))
+
+    with db() as con:
+        conv = con.execute(
+            """
+            SELECT id, user1_id, user2_id
+            FROM conversations
+            WHERE id = ?
+            """,
+            (cid,)
+        ).fetchone()
+
+        print(
+            "Database Conversation:",
+            dict(conv) if conv else None
+        )
+
+    # Check conversation access
+    access_result = can_access_conversation(uid, cid)
+    print("Access Result:", access_result)
+    print("============================\n")
+
+    if not access_result:
+        emit("chat_error", {
+            "error": "You do not have access to this conversation."
+        })
+        return
+
+    # Join conversation room
+    join_room(f"conversation_{cid}")
+
+    print(f"User {uid} joined conversation {cid}")
+
+    emit("joined_chat", {
+        "conversation_id": cid
+    })
+
+
+# =====================================
+# SOCKET.IO SEND CHAT MESSAGE
+# =====================================
 
 @socketio.on("send_chat_message")
 def socket_send_chat_message(data):
+
     uid = session.get("user_id")
+
     if not uid:
-        emit("chat_error", {"error": "Please log in first."})
+        emit("chat_error", {
+            "error": "Please log in first."
+        })
         return
+
     data = data or {}
+
     try:
         cid = int(data.get("conversation_id", 0))
     except (TypeError, ValueError):
-        emit("chat_error", {"error": "Invalid conversation."})
+        emit("chat_error", {
+            "error": "Invalid conversation."
+        })
         return
+
     text = str(data.get("text", "")).strip()
-    source_code = str(data.get("source_language", current_user_language(uid)))
+
+    source_code = str(
+        data.get("source_language") or current_user_language(uid)
+    )
+
     if not text:
-        emit("chat_error", {"error": "Type a message first."})
+        emit("chat_error", {
+            "error": "Type a message first."
+        })
         return
+
     if len(text) > 2000:
-        emit("chat_error", {"error": "Messages must be 2,000 characters or fewer."})
+        emit("chat_error", {
+            "error": "Messages must be 2,000 characters or fewer."
+        })
         return
+
     if source_code not in SUPPORTED_LANGUAGES:
-        emit("chat_error", {"error": "Choose Bangla, English, or Korean."})
+        emit("chat_error", {
+            "error": "Choose Bangla, English, or Korean."
+        })
         return
+
     if not can_access_conversation(uid, cid):
-        emit("chat_error", {"error": "You do not have access to this conversation."})
+        emit("chat_error", {
+            "error": "You do not have access to this conversation."
+        })
         return
+
     with db() as con:
-        conv = con.execute("SELECT * FROM conversations WHERE id=?", (cid,)).fetchone()
-        recipient_id = conv["user2_id"] if conv["user1_id"] == uid else conv["user1_id"]
-        target_code = current_user_language(recipient_id)
-        
-    translated, err = translate_chat_message(text, source_code, target_code)
+        conv = con.execute(
+            "SELECT * FROM conversations WHERE id=?",
+            (cid,)
+        ).fetchone()
+
+        if not conv:
+            emit("chat_error", {
+                "error": "Conversation not found."
+            })
+            return
+
+        if str(conv["user1_id"]) == str(conv["user2_id"]):
+           recipient_id = conv["user2_id"]
+
+        elif str(conv["user1_id"]) == str(uid):
+          recipient_id = conv["user2_id"]
+
+        else:
+          recipient_id = conv["user1_id"]
+
+    target_code = current_user_language(recipient_id)
+
+    # Translate message
+    translated, err = translate_chat_message(
+        text,
+        source_code,
+        target_code
+    )
+
     status = "completed" if not err else "failed"
-    
+
+    # Save message
     with db() as con:
-        cur = con.execute("""INSERT INTO chat_messages
-            (conversation_id,sender_id,original_text,source_language,translated_text,target_language,translation_status)
-            VALUES (?,?,?,?,?,?,?)""", (cid, uid, text, source_code, translated, target_code, status))
-        row = con.execute("""SELECT m.id,m.sender_id,u.name AS sender_name,m.original_text,
-            m.source_language,m.translated_text,m.target_language,m.translation_status,m.created_at
-            FROM chat_messages m JOIN users u ON u.id=m.sender_id WHERE m.id=?""",
-            (cur.lastrowid,)).fetchone()
-            
+        cur = con.execute("""
+            INSERT INTO chat_messages
+            (
+                conversation_id,
+                sender_id,
+                original_text,
+                source_language,
+                translated_text,
+                target_language,
+                translation_status
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (
+            cid,
+            uid,
+            text,
+            source_code,
+            translated,
+            target_code,
+            status
+        ))
+
+        con.commit()
+
+        row = con.execute("""
+            SELECT
+                m.id,
+                m.sender_id,
+                u.name AS sender_name,
+                m.original_text,
+                m.source_language,
+                m.translated_text,
+                m.target_language,
+                m.translation_status,
+                m.created_at
+            FROM chat_messages m
+            JOIN users u ON u.id = m.sender_id
+            WHERE m.id = ?
+        """, (cur.lastrowid,)).fetchone()
+
+    if not row:
+        emit("chat_error", {
+            "error": "Failed to save message."
+        })
+        return
+
     payload = dict(row)
     payload["conversation_id"] = cid
 
-    if 'err' in locals() and err:
+    if err:
         payload["translation_error"] = err
 
-    emit("new_chat_message", payload, to=f"conversation_{cid}")
+    # Send message to everyone in this conversation room
+    emit(
+        "new_chat_message",
+        payload,
+        to=f"conversation_{cid}"
+    )
 
+
+# =====================================
+# LANGUAGE SETTINGS
+# =====================================
 
 @app.route("/language_settings", methods=["GET", "POST"])
 def language_settings():
+
     if request.method == "POST":
         selected_lang = request.form.get("language")
+
         if selected_lang:
             session["user_language"] = selected_lang
             return redirect(url_for("chat_page"))
 
-    return render_template("language_settings.html", languages=SUPPORTED_LANGUAGES)
+    return render_template(
+        "language_settings.html",
+        languages=SUPPORTED_LANGUAGES
+    )
 
+
+# =====================================
+# RUN APPLICATION
+# =====================================
 
 import os
 
 if __name__ == '__main__':
     port = int(os.environ.get("PORT", 5000))
-    socketio.run(app, host='0.0.0.0', port=port, debug=True, allow_unsafe_werkzeug=True)
+
+    socketio.run(
+        app,
+        host='0.0.0.0',
+        port=port,
+        debug=True,
+        allow_unsafe_werkzeug=True
+    )

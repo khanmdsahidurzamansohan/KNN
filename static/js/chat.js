@@ -1,200 +1,514 @@
+
 (() => {
-  const messagesBox = document.getElementById("messages");
-  const statusBox = document.getElementById("status");
-  const noticeBox = document.getElementById("notice");
-  const messageForm = document.getElementById("messageForm");
-  const messageInput = document.getElementById("messageInput");
-  const sourceLanguage = document.getElementById("sourceLanguage");
-  const sendButton = document.getElementById("sendButton");
-  const startForm = document.getElementById("startForm");
-  const friendEmail = document.getElementById("friendEmail");
-  const chatTitle = document.getElementById("chatTitle");
+    // =====================================
+    // HTML ELEMENTS
+    // =====================================
 
-  const params = new URLSearchParams(window.location.search);
-  const conversationId = Number(params.get("conversation"));
-  const socket = io();
+    const messagesBox = document.getElementById("messages");
+    const statusBox = document.getElementById("status");
+    const messageForm = document.getElementById("messageForm");
+    const messageInput = document.getElementById("messageInput");
+    const sourceLanguage = document.getElementById("sourceLanguage");
+    const sendButton = document.getElementById("sendButton");
+    const chatTitle = document.getElementById("chatTitle");
 
-  let joined = false;
-  let loaded = false;
-  const shownIds = new Set();
+    // =====================================
+    // CHAT CONFIGURATION
+    // =====================================
 
-  function setStatus(message) {
-    if (statusBox) statusBox.textContent = message;
-  }
+   
+const config = window.KNN_CHAT || {};
 
-  function setNotice(message) {
-    if (noticeBox) noticeBox.textContent = message;
-  }
+const params = new URLSearchParams(window.location.search);
+const conversationParam = params.get("conversation");
 
-  function setSendEnabled(enabled) {
-    if (sendButton) sendButton.disabled = !enabled;
-    if (messageInput) messageInput.disabled = !enabled;
-    if (sourceLanguage) sourceLanguage.disabled = !enabled;
-  }
+const conversationId =
+    conversationParam && /^\d+$/.test(conversationParam)
+        ? Number(conversationParam)
+        : null;
 
-  function addMessage(message) {
-    if (!messagesBox) return;
-    if (message.id && shownIds.has(message.id)) return;
-    if (message.id) shownIds.add(message.id);
+const currentUserId = Number(
+    config.currentUserId ??
+    document.body.dataset.userId ??
+    -1
+);
 
-    const item = document.createElement("div");
-    const mine = Number(message.sender_id) === Number(
-      document.body.dataset.userId || -1
-    );
-    item.className = "message" + (mine ? " mine" : "");
+let joined = false;
+let loaded = false;
+let sending = false;
 
-    const meta = document.createElement("div");
-    meta.className = "meta";
-    meta.textContent = `${message.sender_name || "User"} · ${message.created_at || ""}`;
-    item.appendChild(meta);
+const shownIds = new Set();
+const queuedMessages = [];
 
-    const originalLabel = document.createElement("strong");
-    originalLabel.textContent = "Original message";
-    item.appendChild(originalLabel);
 
-    const original = document.createElement("div");
-    original.textContent = message.original_text || "";
-    item.appendChild(original);
+    // =====================================
+    // STATUS FUNCTIONS
+    // =====================================
 
-    const translation = document.createElement("div");
-    translation.className = "translation";
-
-    const translationLabel = document.createElement("strong");
-    translationLabel.textContent = "Translation";
-    translation.appendChild(translationLabel);
-
-    const translated = document.createElement("div");
-    if (message.translated_text) {
-      translated.textContent = message.translated_text;
-    } else {
-      translated.textContent = message.translation_status === "failed"
-        ? "Translation failed. The original message was saved."
-        : "No translation available.";
+    function setStatus(message) {
+        if (statusBox) {
+            statusBox.textContent = message;
+        }
     }
-    translation.appendChild(translated);
-    item.appendChild(translation);
 
-    messagesBox.appendChild(item);
-    messagesBox.scrollTop = messagesBox.scrollHeight;
-  }
+    function setSendEnabled(enabled) {
+        if (sendButton) {
+            sendButton.disabled = !enabled;
+        }
 
-  async function loadMessages() {
-    if (!window.KNN_CHAT || !window.KNN_CHAT.messagesUrlTemplate) return;
-    const url = window.KNN_CHAT.messagesUrlTemplate.replace(
-      "999999", String(conversationId)
-    );
+        if (messageInput) {
+            messageInput.disabled = !enabled;
+        }
 
-    try {
-      const response = await fetch(url);
-      const data = await response.json();
-
-      if (!response.ok) throw new Error(data.error || "Could not load messages.");
-
-      messagesBox.replaceChildren();
-      shownIds.clear();
-      data.messages.forEach(addMessage);
-      loaded = true;
-      setStatus("Conversation loaded. Connect and send a message.");
-    } catch (error) {
-      setStatus(error.message);
+        if (sourceLanguage) {
+            sourceLanguage.disabled = !enabled;
+        }
     }
-  }
-  if (startForm) {
-    startForm.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      setNotice("Starting conversation...");
 
-      try {
-        const response = await fetch("/api/chat/start", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: friendEmail.value.trim() })
-        });
+    function setSending(value) {
+        sending = value;
 
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Could not start chat.");
+        if (sendButton) {
+            sendButton.disabled = !joined || value;
+        }
 
-        window.location.href = data.redirect;
-      } catch (error) {
-        setNotice(error.message);
-        console.error("Start chat error:", error);
-      }
-    });
-  }
+        if (messageInput) {
+            messageInput.disabled = !joined || value;
+        }
 
-  if (messageForm) {
-    messageForm.addEventListener("submit", (event) => {
-      event.preventDefault();
+        if (sourceLanguage) {
+            sourceLanguage.disabled = !joined || value;
+        }
+    }
 
-      const text = messageInput.value.trim();
-      if (!conversationId || !text || !joined) {
-        setStatus("Open a conversation and wait for the connection.");
+    // =====================================
+    // ADD MESSAGE TO CHAT
+    // =====================================
+
+    function addMessage(message) {
+
+        if (!messagesBox || !message) return;
+
+        // Prevent duplicate messages
+        if (
+            message.id !== undefined &&
+            message.id !== null &&
+            shownIds.has(message.id)
+        ) {
+            return;
+        }
+
+        if (message.id !== undefined && message.id !== null) {
+            shownIds.add(message.id);
+        }
+
+        const item = document.createElement("div");
+
+        const mine =
+            Number(message.sender_id) === currentUserId;
+
+        item.className = "message" + (mine ? " mine" : "");
+
+        // Sender information
+        const meta = document.createElement("div");
+        meta.className = "meta";
+
+        meta.textContent =
+            `${message.sender_name || "User"} · ${message.created_at || ""}`;
+
+        item.appendChild(meta);
+
+        // Original message
+        const originalLabel = document.createElement("strong");
+        originalLabel.textContent = "Original message";
+
+        item.appendChild(originalLabel);
+
+        const original = document.createElement("div");
+        original.textContent = message.original_text || "";
+
+        item.appendChild(original);
+
+        // Translation
+        const translation = document.createElement("div");
+        translation.className = "translation";
+
+        const translationLabel = document.createElement("strong");
+        translationLabel.textContent = "Translation";
+
+        translation.appendChild(translationLabel);
+
+        const translated = document.createElement("div");
+
+        if (message.translated_text) {
+
+            translated.textContent = message.translated_text;
+
+        } else if (message.translation_status === "failed") {
+
+            translated.textContent =
+                "Translation failed. The original message was saved.";
+
+        } else {
+
+            translated.textContent = "No translation available.";
+        }
+
+        translation.appendChild(translated);
+        item.appendChild(translation);
+
+        messagesBox.appendChild(item);
+
+        messagesBox.scrollTop = messagesBox.scrollHeight;
+    }
+
+    // =====================================
+    // LOAD OLD MESSAGES
+    // =====================================
+
+    async function loadMessages() {
+
+        if (!messagesBox || !conversationId) {
+            return;
+        }
+
+        const url = config.messagesUrlTemplate
+            ? config.messagesUrlTemplate.replace(
+                "999999",
+                String(conversationId)
+            )
+            : `/api/chat/${conversationId}/messages`;
+
+        try {
+
+            const response = await fetch(url);
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.error || "Could not load messages."
+                );
+            }
+
+            if (!Array.isArray(data.messages)) {
+                throw new Error("Invalid messages response from server.");
+            }
+
+            messagesBox.replaceChildren();
+            shownIds.clear();
+
+            // Load previous messages
+            data.messages.forEach(addMessage);
+
+            loaded = true;
+
+            // Show messages received while old messages were loading
+            queuedMessages.forEach(addMessage);
+            queuedMessages.length = 0;
+
+            setStatus(
+                "Conversation loaded. You can send messages now."
+            );
+
+        } catch (error) {
+
+            console.error("Load Messages Error:", error);
+
+            setStatus(error.message);
+        }
+    }
+
+    // =====================================
+    // SOCKET.IO CONNECTION
+    // =====================================
+
+    if (typeof window.io !== "function") {
+
+        setStatus("Socket.IO could not load. Please refresh the page.");
+
+        setSendEnabled(false);
+
         return;
-      }
-
-      socket.emit("send_chat_message", {
-        conversation_id: conversationId,
-        text,
-        source_language: sourceLanguage.value
-      });
-
-      messageInput.value = "";
-      messageInput.focus();
-      setStatus("Sending message and preparing translation...");
-    });
-  }
-
-  socket.on("connect", () => {
-    if (!conversationId) {
-      setStatus("Connected. Select a conversation or start one.");
-      return;
     }
-    socket.emit("join_chat", { 
-      conversation_id: conversationId,
-      user_id: window.KNN_CHAT.currentUserId 
+
+    window.socket = window.io();
+
+    const socket = window.socket;
+
+    // =====================================
+    // SEND MESSAGE
+    // =====================================
+
+    if (messageForm) {
+
+        messageForm.addEventListener("submit", (event) => {
+
+            event.preventDefault();
+
+            const text = messageInput
+                ? messageInput.value.trim()
+                : "";
+
+            if (!conversationId || !Number.isFinite(conversationId)) {
+
+                setStatus("Please select a conversation first.");
+
+                return;
+            }
+
+            if (!text) {
+
+                setStatus("Type a message first.");
+
+                return;
+            }
+
+            if (text.length > 2000) {
+
+                setStatus("Messages must be 2,000 characters or fewer.");
+
+                return;
+            }
+
+            if (!joined || !socket.connected) {
+
+                setStatus("Please wait. Connecting to chat...");
+
+                return;
+            }
+
+            if (sending) {
+                return;
+            }
+
+            const selectedLanguage = sourceLanguage
+                ? sourceLanguage.value
+                : "en";
+
+            // Send message to Flask backend
+            socket.emit("send_chat_message", {
+
+                conversation_id: conversationId,
+
+                text: text,
+
+                source_language: selectedLanguage
+
+            });
+
+            setSending(true);
+
+            setStatus("Sending message...");
+        });
+    }
+
+    // =====================================
+    // SOCKET CONNECT
+    // =====================================
+
+    socket.on("connect", () => {
+
+        console.log(
+            "Socket connected! Joining conversation:",
+            conversationId
+        );
+
+        if (!conversationId || !Number.isFinite(conversationId)) {
+
+            setStatus(
+                "Connected. Select a conversation or start one."
+            );
+
+            return;
+        }
+
+        joined = false;
+
+        setSendEnabled(false);
+
+        setStatus("Connecting to chat...");
+
+        socket.emit("join_chat", {
+
+            conversation_id: conversationId
+
+        });
     });
-  });
-  socket.on("joined_chat", (data) => {
-    if (Number(data.conversation_id) !== conversationId) return;
-    joined = true;
-    setSendEnabled(true);
-    setStatus("Connected. You can send messages now.");
-    if (!loaded) loadMessages();
-  });
 
-  socket.on("new_chat_message", (message) => {
-    if (Number(message.conversation_id) !== conversationId) return;
-    addMessage(message);
-    setStatus(message.translation_status === "failed"
-      ? "Message delivered, but translation failed."
-      : "Message received.");
-  });
+    // =====================================
+    // JOINED CHAT
+    // =====================================
 
-  socket.on("chat_error", (data) => {
-    setStatus(data.error || "A chat error occurred.");
-  });
+    socket.on("joined_chat", (data) => {
 
-  socket.on("disconnect", () => {
-    joined = false;
-    setSendEnabled(false);
-    setStatus("Disconnected. Reconnecting...");
-  });
+        console.log("Successfully joined chat room:", data);
 
-  if (conversationId) {
-    const activeLink = document.querySelector(
-      `.friend[href*="conversation=${conversationId}"]`
+        if (
+            Number(data.conversation_id) !== conversationId
+        ) {
+            return;
+        }
+
+        joined = true;
+
+        setSendEnabled(true);
+
+        setStatus("Connected. Loading messages...");
+
+        if (!loaded) {
+            loadMessages();
+        }
+    });
+
+    // =====================================
+    // RECEIVE NEW MESSAGE
+    // =====================================
+
+    socket.on("new_chat_message", (message) => {
+
+        console.log(
+            "New message received via socket:",
+            message
+        );
+
+        if (
+            Number(message.conversation_id) !== conversationId
+        ) {
+            return;
+        }
+
+        // If old messages are loading, queue this message
+        if (!loaded) {
+
+            queuedMessages.push(message);
+
+        } else {
+
+            addMessage(message);
+        }
+
+        // Check whether this is our own message
+        const mine =
+            Number(message.sender_id) === currentUserId;
+
+        if (mine) {
+
+            if (
+                messageInput &&
+                message.original_text === messageInput.value.trim()
+            ) {
+                messageInput.value = "";
+            }
+
+            setSending(false);
+
+            if (messageInput) {
+                messageInput.focus();
+            }
+        }
+
+        setStatus(
+            message.translation_status === "failed"
+                ? "Message delivered, but translation failed."
+                : "Message delivered."
+        );
+    });
+
+    // =====================================
+    // CHAT ERROR
+    // =====================================
+
+    
+socket.on("chat_error", (data) => {
+
+    console.error(
+        "CHAT ERROR DETAILS:",
+        JSON.stringify(data, null, 2)
     );
-    if (activeLink && chatTitle) {
-      activeLink.classList.add("active");
-      chatTitle.textContent = "Chat with " + activeLink.childNodes[0].textContent.trim();
-    } else if (chatTitle) {
-      chatTitle.textContent = "Private conversation";
+
+    setSending(false);
+
+    setStatus(
+        data?.error || "A chat error occurred."
+    );
+
+});
+
+
+    // =====================================
+    // SOCKET DISCONNECT
+    // =====================================
+
+    socket.on("disconnect", () => {
+
+        console.log("Socket disconnected.");
+
+        joined = false;
+
+        setSending(false);
+
+        setSendEnabled(false);
+
+        setStatus("Disconnected. Reconnecting...");
+    });
+
+    // =====================================
+    // SOCKET RECONNECT ERROR
+    // =====================================
+
+    socket.on("connect_error", (error) => {
+
+        console.error("Socket Connection Error:", error);
+
+        joined = false;
+
+        setSending(false);
+
+        setSendEnabled(false);
+
+        setStatus("Connection failed. Please check your server.");
+    });
+
+    // =====================================
+    // INITIAL CHAT PAGE SETUP
+    // =====================================
+
+    if (conversationId && Number.isFinite(conversationId)) {
+
+        const activeLink = document.querySelector(
+            `.friend[href*="conversation=${conversationId}"]`
+        );
+
+        if (activeLink && chatTitle) {
+
+            activeLink.classList.add("active");
+
+            chatTitle.textContent =
+                "Chat with " +
+                activeLink.childNodes[0].textContent.trim();
+
+        } else if (chatTitle) {
+
+            chatTitle.textContent = "Private conversation";
+        }
+
+        setSendEnabled(false);
+
+        setStatus("Connecting to chat...");
+
+    } else {
+
+        if (chatTitle) {
+            chatTitle.textContent = "No conversation selected";
+        }
+
+        setSendEnabled(false);
+
+        if (messageInput) {
+            messageInput.placeholder =
+                "Start a conversation first";
+        }
     }
-    setSendEnabled(false);
-    setStatus("Connecting to chat...");
-  } else if (chatTitle) {
-    chatTitle.textContent = "No conversation selected";
-    setSendEnabled(false);
-    if (messageInput) messageInput.placeholder = "Start a conversation first";
-  }
+
 })();

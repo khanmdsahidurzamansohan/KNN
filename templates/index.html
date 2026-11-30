@@ -2,102 +2,729 @@
 {% block title %}KNN — Korean Native Navigator{% endblock %}
 
 {% block content %}
-<!-- Full Overlay Hero Banner Section -->
-<div class="hero-banner-bg" style="background-image: linear-gradient(90deg, rgba(23, 26, 43, 0.88) 0%, rgba(23, 26, 43, 0.45) 100%), url('{{ url_for('static', filename='images/seoul_tower.jpg') }}'); background-size: cover; background-position: center; min-height: 440px; border-radius: 20px; display: flex; align-items: center; justify-content: space-between; margin: 20px 0 35px; padding: 45px; position: relative; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.12);">
-    
-    <!-- Left side Text Content -->
-    <div class="hero-banner-content" style="position: relative; z-index: 2; max-width: 580px; color: white;">
-        <span class="eyebrow" style="color: #a59eff; font-weight: 600; letter-spacing: 1px;">YOUR EVERYDAY KOREAN ASSISTANT</span>
-        <h1 style="color: white; margin: 14px 0 18px; font-size: 2.5rem; line-height: 1.2;">Feel more confident<br>speaking <span style="color: #a59eff;">Korean.</span></h1>
-        <p style="color: #e2e4ef; font-size: 1.05rem; line-height: 1.6;">
-            Understand Korean messages, translate naturally, and find the right words for university, work, and everyday life in Korea.
-        </p>
-        <div class="hero-actions" style="margin-top: 25px; display: flex; gap: 12px;">
-            <a class="btn btn-primary" href="{{ url_for('translate_page') }}">Start translating →</a>
-            <a class="btn btn-light" href="{{ url_for('register') }}">Create free account</a>
-        </div>
-        <div class="hero-note" style="color: #cbd2e1; margin-top: 18px; font-size: 0.9rem;">Korean · English · Bangla</div>
-    </div>
 
-    <!-- Right side Korean & Bangla Glassmorphism Cards -->
-    <div class="hero-glass-cards" style="position: relative; z-index: 2; display: flex; flex-direction: column; gap: 15px; width: 280px;">
-        
-        <!-- Korean Card -->
-        <div style="background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 14px; padding: 14px 18px; color: white; box-shadow: 0 8px 20px rgba(0,0,0,0.15);">
-            <span style="font-size: 0.75rem; font-weight: 700; color: #a59eff; display: block; margin-bottom: 4px;">KOREAN</span>
-            <strong style="font-size: 1.2rem; display: block; color: #ffffff;">안녕하세요!</strong>
-            <small style="color: #d1d5db; font-size: 0.85rem;">Hello!</small>
+<style>
+/* =========================================
+   KNN HOMEPAGE — SEOUL LANDING PAGE
+========================================= */
+
+.page-shell:has(.knn-home) {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+}
+
+.knn-home,
+.knn-home * {
+    box-sizing: border-box;
+}
+
+.knn-home {
+    --knn-purple: #6845ed;
+    --knn-dark: #111b43;
+    --knn-text: #17213f;
+    --knn-muted: #6d7895;
+
+    width: 100%;
+    overflow: hidden;
+    color: var(--knn-text);
+    background: #f8f7ff;
+    font-family: "DM Sans", "Manrope", sans-serif;
+}
+
+/* HERO */
+
+.knn-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(300px, .8fr);
+    align-items: center;
+    gap: 48px;
+    min-height: 590px;
+    padding: 70px clamp(24px, 5.2vw, 88px) 88px;
+    overflow: hidden;
+    isolation: isolate;
+    background:
+        linear-gradient(
+            90deg,
+            rgba(12, 22, 57, .97) 0%,
+            rgba(18, 28, 70, .88) 48%,
+            rgba(45, 35, 93, .45) 100%
+        ),
+        url("{{ url_for('static', filename='images/seoul_tower.jpg') }}");
+    background-size: cover;
+    background-position: center;
+}
+
+.knn-hero::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background:
+        radial-gradient(circle at 82% 18%, rgba(159, 130, 255, .3), transparent 30%),
+        linear-gradient(0deg, rgba(14, 20, 49, .28), transparent 45%);
+}
+
+.knn-hero::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    left: -5%;
+    right: -5%;
+    bottom: -58px;
+    height: 100px;
+    border-radius: 50% 50% 0 0;
+    background: #f8f7ff;
+}
+
+.knn-hero-copy {
+    position: relative;
+    z-index: 3;
+    max-width: 760px;
+}
+
+.knn-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    color: #c7baff;
+    font-size: .76rem;
+    font-weight: 800;
+    letter-spacing: 1.7px;
+    text-transform: uppercase;
+}
+
+.knn-eyebrow::before {
+    content: "";
+    width: 26px;
+    height: 2px;
+    border-radius: 5px;
+    background: #a99aff;
+}
+
+.knn-hero h1 {
+    margin: 0 0 24px;
+    color: #fff;
+    font-size: clamp(2.8rem, 5.4vw, 5.2rem);
+    font-weight: 850;
+    line-height: 1.04;
+    letter-spacing: -2.8px;
+}
+
+.knn-hero h1 span {
+    color: #a99aff;
+}
+
+.knn-hero-copy > p {
+    max-width: 620px;
+    margin: 0;
+    color: #e0e5f7;
+    font-size: clamp(1rem, 1.25vw, 1.15rem);
+    line-height: 1.8;
+}
+
+.knn-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 30px;
+}
+
+.knn-home .knn-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 50px;
+    padding: 14px 25px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: .92rem;
+    font-weight: 800;
+    text-decoration: none;
+    transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+}
+
+.knn-home .knn-btn:hover {
+    transform: translateY(-3px);
+}
+
+.knn-btn-primary {
+    color: #fff;
+    background: linear-gradient(135deg, #7548f5, #5835e4);
+    box-shadow: 0 12px 28px rgba(91, 55, 224, .3);
+}
+
+.knn-btn-primary:hover {
+    color: #fff;
+    box-shadow: 0 16px 34px rgba(91, 55, 224, .4);
+}
+
+.knn-btn-outline {
+    color: #fff;
+    border-color: rgba(255,255,255,.65) !important;
+    background: rgba(255,255,255,.06);
+}
+
+.knn-btn-outline:hover {
+    color: #fff;
+    background: rgba(255,255,255,.14);
+}
+
+.knn-language-note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 25px;
+    color: #e1e5f7;
+    font-size: .9rem;
+    font-weight: 700;
+}
+
+.knn-language-note .globe {
+    color: #b7aaff;
+    font-size: 1.2rem;
+}
+
+/* LANGUAGE PREVIEW */
+
+.knn-language-panel {
+    position: relative;
+    z-index: 3;
+    display: grid;
+    gap: 14px;
+    width: 100%;
+    max-width: 440px;
+    justify-self: end;
+}
+
+.knn-language-card {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+    min-height: 104px;
+    padding: 19px 22px;
+    border: 1px solid rgba(255,255,255,.3);
+    border-radius: 20px;
+    color: #fff;
+    background: rgba(255,255,255,.15);
+    box-shadow: 0 15px 38px rgba(5, 10, 35, .2);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    transition: transform .2s ease, background .2s ease;
+}
+
+.knn-language-card:hover {
+    transform: translateX(-5px);
+    background: rgba(255,255,255,.22);
+}
+
+.knn-language-card:nth-child(2) {
+    margin-left: 28px;
+}
+
+.knn-language-card:nth-child(3) {
+    margin-left: 56px;
+}
+
+.knn-language-flag {
+    display: grid;
+    place-items: center;
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: rgba(255,255,255,.95);
+    font-size: 1.7rem;
+}
+
+.knn-language-card small {
+    display: block;
+    margin-bottom: 6px;
+    color: #d3cbff;
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+}
+
+.knn-language-card strong {
+    display: block;
+    margin-bottom: 5px;
+    color: #fff;
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.knn-language-card p {
+    margin: 0;
+    color: #e4e7f6;
+    font-size: .86rem;
+    line-height: 1.5;
+}
+
+/* FEATURES */
+
+.knn-features {
+    position: relative;
+    z-index: 3;
+    padding: 18px clamp(22px, 4vw, 72px) 56px;
+    background:
+        radial-gradient(ellipse at top left, rgba(224, 216, 255, .35), transparent 38%),
+        #f8f7ff;
+}
+
+.knn-section-heading {
+    margin: 0 auto 30px;
+    text-align: center;
+}
+
+.knn-section-heading .knn-eyebrow {
+    justify-content: center;
+    margin-bottom: 12px;
+    color: #7869df;
+}
+
+.knn-section-heading .knn-eyebrow::before {
+    display: none;
+}
+
+.knn-section-heading h2 {
+    margin: 0;
+    color: #171f43;
+    font-size: clamp(1.8rem, 3vw, 2.6rem);
+    font-weight: 850;
+    letter-spacing: -1.2px;
+}
+
+.knn-section-heading p {
+    margin: 10px 0 0;
+    color: #737e99;
+    font-size: 1rem;
+    line-height: 1.6;
+}
+
+.knn-feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    width: 100%;
+    max-width: 1700px;
+    margin: 0 auto;
+}
+
+.knn-feature-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 230px;
+    padding: 25px;
+    overflow: hidden;
+    border: 1px solid #e9e6f8;
+    border-radius: 22px;
+    background: rgba(255,255,255,.94);
+    box-shadow: 0 8px 25px rgba(35, 32, 85, .055);
+    text-decoration: none;
+    transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+
+.knn-feature-card::after {
+    content: "";
+    position: absolute;
+    right: -48px;
+    bottom: -55px;
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: #f1edff;
+    transition: transform .25s ease;
+}
+
+.knn-feature-card:hover {
+    transform: translateY(-5px);
+    border-color: #c9bcff;
+    box-shadow: 0 16px 35px rgba(78, 62, 166, .12);
+}
+
+.knn-feature-card:hover::after {
+    transform: scale(1.2);
+}
+
+.knn-feature-top {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+    margin-bottom: 17px;
+}
+
+.knn-feature-icon {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    flex: 0 0 58px;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    color: #6247e8;
+    background: #eee8ff;
+    font-size: 1.6rem;
+    font-weight: 800;
+}
+
+.knn-feature-card:nth-child(6) .knn-feature-icon {
+    color: #e34c7b;
+    background: #ffe5f0;
+}
+
+.knn-feature-card h3 {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    color: #192342;
+    font-size: 1.08rem;
+    font-weight: 850;
+}
+
+.knn-feature-card p {
+    position: relative;
+    z-index: 1;
+    margin: 0 0 18px;
+    color: #737d98;
+    font-size: .92rem;
+    line-height: 1.65;
+}
+
+.knn-feature-link {
+    position: relative;
+    z-index: 1;
+    margin-top: auto;
+    color: #6547e8;
+    font-size: .88rem;
+    font-weight: 800;
+}
+
+/* BOTTOM CTA */
+
+.knn-cta {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    margin: 0 clamp(22px, 4vw, 72px) 42px;
+    padding: clamp(28px, 4vw, 48px);
+    overflow: hidden;
+    border-radius: 24px;
+    background:
+        linear-gradient(100deg, rgba(65, 49, 139, .97), rgba(116, 94, 224, .88)),
+        url("{{ url_for('static', filename='images/seoul_tower.jpg') }}");
+    background-size: cover;
+    background-position: center 65%;
+    box-shadow: 0 16px 35px rgba(73, 57, 157, .18);
+}
+
+.knn-cta-copy {
+    position: relative;
+    z-index: 1;
+}
+
+.knn-cta .knn-eyebrow {
+    margin-bottom: 12px;
+    color: #d2c8ff;
+}
+
+.knn-cta h2 {
+    margin: 0 0 10px;
+    color: #fff;
+    font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+    font-weight: 850;
+    letter-spacing: -.7px;
+}
+
+.knn-cta p {
+    margin: 0;
+    color: #e7e2ff;
+    line-height: 1.7;
+}
+
+.knn-cta .knn-btn {
+    position: relative;
+    z-index: 1;
+    flex-shrink: 0;
+    color: #201b4c;
+    background: #fff;
+    box-shadow: 0 8px 22px rgba(16, 13, 45, .15);
+}
+
+.knn-cta .knn-btn:hover {
+    color: #201b4c;
+    background: #f2efff;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1050px) {
+    .knn-hero {
+        grid-template-columns: minmax(0, 1fr) minmax(260px, .8fr);
+        gap: 28px;
+        padding: 55px 35px 75px;
+    }
+
+    .knn-feature-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .knn-language-card:nth-child(2) {
+        margin-left: 14px;
+    }
+
+    .knn-language-card:nth-child(3) {
+        margin-left: 28px;
+    }
+}
+
+@media (max-width: 760px) {
+    .knn-hero {
+        grid-template-columns: 1fr;
+        gap: 35px;
+        min-height: auto;
+        padding: 48px 25px 82px;
+        background-position: 60% center;
+    }
+
+    .knn-hero h1 {
+        font-size: clamp(2.6rem, 9vw, 4rem);
+        letter-spacing: -1.8px;
+    }
+
+    .knn-language-panel {
+        max-width: 520px;
+        justify-self: start;
+    }
+
+    .knn-language-card:nth-child(2),
+    .knn-language-card:nth-child(3) {
+        margin-left: 0;
+    }
+
+    .knn-features {
+        padding: 18px 20px 42px;
+    }
+
+    .knn-cta {
+        align-items: flex-start;
+        flex-direction: column;
+        margin: 0 20px 30px;
+    }
+
+    .knn-cta .knn-btn {
+        width: 100%;
+    }
+}
+
+@media (max-width: 540px) {
+    .knn-hero {
+        padding: 38px 20px 75px;
+    }
+
+    .knn-hero h1 {
+        font-size: 2.55rem;
+    }
+
+    .knn-hero-actions {
+        flex-direction: column;
+    }
+
+    .knn-hero-actions .knn-btn {
+        width: 100%;
+    }
+
+    .knn-language-card {
+        padding: 17px;
+    }
+
+    .knn-language-card strong {
+        font-size: 1.1rem;
+    }
+
+    .knn-feature-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .knn-feature-card {
+        min-height: 205px;
+        padding: 22px;
+    }
+
+    .knn-section-heading h2 {
+        font-size: 1.75rem;
+    }
+
+    .knn-cta {
+        padding: 27px 22px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .knn-home *,
+    .knn-home *::before,
+    .knn-home *::after {
+        transition: none !important;
+    }
+}
+</style>
+
+<div class="knn-home">
+
+    <!-- HERO -->
+    <section class="knn-hero">
+        <div class="knn-hero-copy">
+            <span class="knn-eyebrow">Your everyday Korean assistant</span>
+
+            <h1>
+                Feel confident<br>
+                speaking <span>Korean.</span>
+            </h1>
+
+            <p>
+                Understand Korean messages, translate naturally, and find the
+                right words for university, work, and everyday life in Korea.
+            </p>
+
+            <div class="knn-hero-actions">
+                <a class="knn-btn knn-btn-primary"
+                   href="{{ url_for('translate_page') }}">
+                    Start Translating <span aria-hidden="true">→</span>
+                </a>
+
+                <a class="knn-btn knn-btn-outline"
+                   href="{{ url_for('register') }}">
+                    Create Free Account
+                </a>
+            </div>
+
+            <div class="knn-language-note">
+                <span class="globe" aria-hidden="true">◎</span>
+                Korean <span>·</span> English <span>·</span> Bangla
+            </div>
         </div>
 
-        <!-- Bangla Card -->
-        <div style="background: rgba(255, 255, 255, 0.18); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 14px; padding: 14px 18px; color: white; box-shadow: 0 8px 20px rgba(0,0,0,0.15); margin-left: 15px;">
-            <span style="font-size: 0.75rem; font-weight: 700; color: #6ee7b7; display: block; margin-bottom: 4px;">BANGLA</span>
-            <strong style="font-size: 1.1rem; display: block; color: #ffffff;">হ্যালো!</strong>
-            <small style="color: #e2e8f0; font-size: 0.85rem; line-height: 1.3; display: block; margin-top: 2px;">আপনার সঙ্গে পরিচিত হয়ে ভালো লাগল।</small>
+        <div class="knn-language-panel">
+            <div class="knn-language-card">
+                <div class="knn-language-flag">🇰🇷</div>
+                <div>
+                    <small>KOREAN</small>
+                    <strong>안녕하세요!</strong>
+                    <p>Hello!</p>
+                </div>
+            </div>
+
+            <div class="knn-language-card">
+                <div class="knn-language-flag">🇬🇧</div>
+                <div>
+                    <small>ENGLISH</small>
+                    <strong>Hello!</strong>
+                    <p>Nice to meet you!</p>
+                </div>
+            </div>
+
+            <div class="knn-language-card">
+                <div class="knn-language-flag">🇧🇩</div>
+                <div>
+                    <small>BANGLA</small>
+                    <strong>হ্যালো!</strong>
+                    <p>আপনার সাথে পরিচিত হয়ে ভালো লাগল।</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="knn-features">
+        <div class="knn-section-heading">
+            <span class="knn-eyebrow">What you can do</span>
+            <h2>One Assistant. Everyday Situations.</h2>
+            <p>Useful Korean support for your life in Korea.</p>
         </div>
 
-    </div>
+        <div class="knn-feature-grid">
+
+            <a class="knn-feature-card" href="{{ url_for('translate_page') }}">
+                <div class="knn-feature-top">
+                    <span class="knn-feature-icon" aria-hidden="true">文</span>
+                    <h3>Smart Translation</h3>
+                </div>
+                <p>Translate Korean and English into the language you understand.</p>
+                <span class="knn-feature-link">Translate now →</span>
+            </a>
+
+            <a class="knn-feature-card" href="{{ url_for('understand_page') }}">
+                <div class="knn-feature-top">
+                    <span class="knn-feature-icon" aria-hidden="true">▤</span>
+                    <h3>Understand Korean</h3>
+                </div>
+                <p>Explore meaning, context, vocabulary, and polite expressions.</p>
+                <span class="knn-feature-link">Learn more →</span>
+            </a>
+
+            <a class="knn-feature-card" href="{{ url_for('reply_page') }}">
+                <div class="knn-feature-top">
+                    <span class="knn-feature-icon" aria-hidden="true">☏</span>
+                    <h3>Smart Reply</h3>
+                </div>
+                <p>Get natural suggestions for responding to Korean messages.</p>
+                <span class="knn-feature-link">Try now →</span>
+            </a>
+
+            <a class="knn-feature-card" href="{{ url_for('situations_page') }}">
+                <div class="knn-feature-top">
+                    <span class="knn-feature-icon" aria-hidden="true">✈</span>
+                    <h3>Real-life Situations</h3>
+                </div>
+                <p>Prepare useful phrases for work, university, hospitals, and more.</p>
+                <span class="knn-feature-link">Explore situations →</span>
+            </a>
+
+            <a class="knn-feature-card" href="{{ url_for('learning_page') }}">
+                <div class="knn-feature-top">
+                    <span class="knn-feature-icon" aria-hidden="true">Aa</span>
+                    <h3>Korean Learning</h3>
+                </div>
+                <p>Practise useful expressions and everyday vocabulary.</p>
+                <span class="knn-feature-link">Start learning →</span>
+            </a>
+
+            <a class="knn-feature-card" href="{{ url_for('register') }}">
+                <div class="knn-feature-top">
+                    <span class="knn-feature-icon" aria-hidden="true">♡</span>
+                    <h3>Save Your Progress</h3>
+                </div>
+                <p>Create an account to keep your activity and favorite results.</p>
+                <span class="knn-feature-link">Join KNN →</span>
+            </a>
+
+        </div>
+    </section>
+
+    <!-- CALL TO ACTION -->
+    <section class="knn-cta">
+        <div class="knn-cta-copy">
+            <span class="knn-eyebrow">Made for life in Korea</span>
+            <h2>Make every Korean conversation easier.</h2>
+            <p>Start with a sentence. Learn as you go.</p>
+        </div>
+
+        <a href="{{ url_for('translate_page') }}" class="knn-btn">
+            Try KNN now <span aria-hidden="true">→</span>
+        </a>
+    </section>
+
 </div>
 
-<!-- Features Section -->
-<section class="section">
-    <div class="section-heading">
-        <span class="eyebrow">WHAT YOU CAN DO</span>
-        <h2>One assistant. Everyday situations.</h2>
-        <p>Useful Korean support for your life in Korea.</p>
-    </div>
-
-    <div class="feature-grid">
-        <a class="feature-card" href="{{ url_for('translate_page') }}">
-            <span class="feature-icon">文</span>
-            <h3>Smart Translation</h3>
-            <p>Translate Korean and English into the language you understand.</p>
-            <span class="text-link">Translate now →</span>
-        </a>
-
-        <a class="feature-card" href="{{ url_for('understand_page') }}">
-            <span class="feature-icon">✦</span>
-            <h3>Understand Korean</h3>
-            <p>Explore meaning, context, vocabulary, and politeness.</p>
-            <span class="text-link">Understand →</span>
-        </a>
-
-        <a class="feature-card" href="{{ url_for('reply_page') }}">
-            <span class="feature-icon">↗</span>
-            <h3>Smart Reply</h3>
-            <p>Get suggestions for responding to Korean messages.</p>
-            <span class="text-link">Write a reply →</span>
-        </a>
-
-        <a class="feature-card" href="{{ url_for('situations_page') }}">
-            <span class="feature-icon">◎</span>
-            <h3>Real-life Situations</h3>
-            <p>Prepare phrases for work, university, hospitals, and more.</p>
-            <span class="text-link">Explore situations →</span>
-        </a>
-
-        <a class="feature-card" href="{{ url_for('learning_page') }}">
-            <span class="feature-icon">Aa</span>
-            <h3>Korean Learning</h3>
-            <p>Practise useful expressions and everyday vocabulary.</p>
-            <span class="text-link">Start learning →</span>
-        </a>
-
-        <a class="feature-card" href="{{ url_for('register') }}">
-            <span class="feature-icon">♡</span>
-            <h3>Save Your Progress</h3>
-            <p>Create an account to keep your activity and favorite results.</p>
-            <span class="text-link">Join KNN →</span>
-        </a>
-    </div>
-</section>
-
-<section class="cta-panel">
-    <div>
-        <span class="eyebrow">MADE FOR LIFE IN KOREA</span>
-        <h2>Make every Korean conversation easier.</h2>
-        <p>Start with a sentence. Learn as you go.</p>
-    </div>
-    <a href="{{ url_for('translate_page') }}" class="btn btn-light">Try KNN now →</a>
-</section>
 {% endblock %}

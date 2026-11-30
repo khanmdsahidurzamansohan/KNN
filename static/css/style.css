@@ -1074,4 +1074,618 @@ summary {
 
 .hero-banner-content p {
     color: #e2e4ef;
+} 
+
+/* =====================================
+   KNN HOME PAGE WIDTH IMPROVEMENT
+===================================== */
+
+.hero-banner-bg,
+.section,
+.cta-panel {
+    width: 100%;
+    max-width: 1500px;
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+}
+
+/* Wider hero banner */
+.hero-banner-bg {
+    min-height: 500px;
+}
+
+/* Wider feature cards */
+.feature-grid {
+    gap: 28px;
+}
+
+.feature-card {
+    min-height: 245px;
+    padding: 32px;
+}
+
+/* Better spacing on large screens */
+@media (min-width: 1200px) {
+    .hero-banner-bg {
+        padding: 20px 45px;
+    }
+
+    .section {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+}
+
+/* Mobile adjustment */
+@media (max-width: 700px) {
+    .hero-banner-bg,
+    .section,
+    .cta-panel {
+        width: 100%;
+    }
+
+    .feature-card {
+        min-height: 200px;
+    }
+}
+
+/* =====================================
+   KNN NAVBAR - MODERN & BIGGER DESIGN
+===================================== */
+
+.navbar {
+    width: 100%;
+    min-height: 76px;
+    padding: 12px 5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 25px;
+    box-sizing: border-box;
+}
+
+/* KNN LOGO */
+
+.navbar .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    flex-shrink: 0;
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.navbar .brand-icon {
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    border-radius: 12px;
+}
+
+/* NAVIGATION LINKS */
+
+.navbar #mainNav {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+}
+
+.navbar #mainNav a {
+    font-size: 13.5px;
+    font-weight: 650;
+    padding: 11px 10px;
+    white-space: nowrap;
+    border-radius: 8px;
+    transition: all 0.25s ease;
+}
+
+.navbar #mainNav a:hover {
+    background: rgba(105, 87, 235, 0.09);
+    color: #6655e8;
+}
+
+/* LOGIN / LOGOUT BUTTON */
+
+.navbar #mainNav .nav-login {
+    padding: 12px 19px;
+    margin-left: 5px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 750;
+}
+
+/* DESKTOP RESPONSIVE */
+
+@media (min-width: 1200px) {
+    .navbar {
+        padding-left: 6%;
+        padding-right: 6%;
+    }
+
+    .navbar #mainNav {
+        gap: 9px;
+    }
+
+    .navbar #mainNav a {
+        font-size: 14px;
+    }
+}
+
+/* TABLET AND MOBILE */
+
+@media (max-width: 900px) {
+    .navbar {
+        padding: 12px 20px;
+    }
+
+    .navbar #mainNav a {
+        font-size: 14px;
+    }
+}
+
+/* =====================================
+   KNN NAVBAR - MODERN & BIGGER DESIGN
+===================================== */
+
+.navbar {
+    width: 100%;
+    min-height: 76px;
+    padding: 12px 5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 25px;
+    box-sizing: border-box;
+}
+
+/* KNN LOGO */
+
+.navbar .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    flex-shrink: 0;
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.navbar .brand-icon {
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    border-radius: 12px;
+}
+
+/* NAVIGATION LINKS */
+
+.navbar #mainNav {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+}
+
+.navbar #mainNav a {
+    font-size: 13.5px;
+    font-weight: 650;
+    padding: 11px 10px;
+    white-space: nowrap;
+    border-radius: 8px;
+    transition: all 0.25s ease;
+}
+
+.navbar #mainNav a:hover {
+    background: rgba(105, 87, 235, 0.09);
+    color: #6655e8;
+}
+
+/* LOGIN / LOGOUT BUTTON */
+
+.navbar #mainNav .nav-login {
+    padding: 12px 19px;
+    margin-left: 5px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 750;
+}
+
+/* DESKTOP RESPONSIVE */
+
+@media (min-width: 1200px) {
+    .navbar {
+        padding-left: 6%;
+        padding-right: 6%;
+    }
+
+    .navbar #mainNav {
+        gap: 9px;
+    }
+
+    .navbar #mainNav a {
+        font-size: 14px;
+    }
+}
+
+/* TABLET AND MOBILE */
+
+@media (max-width: 900px) {
+    .navbar {
+        padding: 12px 20px;
+    }
+
+    .navbar #mainNav a {
+        font-size: 14px;
+    }
+}
+/* KNN NAVBAR - FINAL DESIGN */
+.navbar {
+    background: #ffffff !important;
+    min-height: 85px;
+    padding: 12px 4%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+}
+
+.navbar .brand {
+    font-size: 21px;
+    flex-shrink: 0;
+}
+
+.navbar #mainNav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.navbar #mainNav a {
+    font-size: 16px !important;
+    font-weight: 650;
+    padding: 12px 13px;
+    white-space: nowrap;
+    border-radius: 9px;
+}
+
+.navbar #mainNav a:hover {
+    background: #eeeaff;
+    color: #6655e8;
+}
+
+.navbar #mainNav .nav-login {
+    padding: 12px 20px;
+}
+
+@media (max-width: 1100px) {
+    .navbar {
+        padding: 12px 20px;
+    }
+
+    .navbar #mainNav {
+        gap: 3px;
+    }
+
+    .navbar #mainNav a {
+        font-size: 14px !important;
+        padding: 10px 8px;
+    }
+}
+/* KNN FULL WIDTH PAGE FIX */
+
+.page-shell {
+    width: 100% !important;
+    max-width: 1600px !important;
+    margin: 0 auto !important;
+    padding-left: 35px !important;
+    padding-right: 35px !important;
+    box-sizing: border-box !important;
+}
+
+/* NAVBAR BRAND BIGGER */
+.navbar .brand {
+    font-size: 24px !important;
+}
+
+.navbar .brand small {
+    font-size: 13px !important;
+}
+
+/* NAVIGATION LINKS BIGGER */
+.navbar #mainNav a {
+    font-size: 17px !important;
+    padding: 13px 14px !important;
+}
+
+/* HOME PAGE HERO TEXT */
+.hero-banner-content h1 {
+    font-size: clamp(38px, 4.5vw, 60px) !important;
+    line-height: 1.15 !important;
+}
+
+.hero-banner-content p {
+    font-size: 19px !important;
+    line-height: 1.7 !important;
+}
+
+/* SECTION HEADINGS */
+.section h2 {
+    font-size: 34px !important;
+}
+
+@media (max-width: 768px) {
+    .page-shell {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
+
+    .navbar #mainNav a {
+        font-size: 15px !important;
+    }
+}
+
+/* KNN MODERN PURPLE BACKGROUND DESIGN */
+
+body {
+    background:
+        radial-gradient(circle at 5% 25%, rgba(145, 125, 255, 0.16), transparent 25%),
+        radial-gradient(circle at 95% 65%, rgba(190, 160, 255, 0.18), transparent 28%),
+        linear-gradient(135deg, #f8f7ff, #f1efff 50%, #f8f7ff) !important;
+    background-attachment: fixed !important;
+}
+
+/* Main content area */
+.page-shell {
+    width: 94% !important;
+    max-width: 1600px !important;
+    margin: 0 auto !important;
+    padding: 25px 35px !important;
+    background: rgba(255, 255, 255, 0.78);
+    border-left: 1px solid rgba(150, 130, 230, 0.12);
+    border-right: 1px solid rgba(150, 130, 230, 0.12);
+    box-shadow: 0 0 50px rgba(100, 80, 180, 0.07);
+    box-sizing: border-box !important;
+}
+
+/* Decorative background circles */
+body::before,
+body::after {
+    content: "";
+    position: fixed;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background: rgba(130, 105, 230, 0.07);
+    filter: blur(45px);
+    pointer-events: none;
+    z-index: -1;
+}
+
+body::before {
+    top: 20%;
+    left: -100px;
+}
+
+body::after {
+    bottom: 10%;
+    right: -100px;
+}
+
+/* Footer */
+.footer {
+    background: rgba(255, 255, 255, 0.7);
+}
+
+@media (max-width: 768px) {
+    .page-shell {
+        width: 100% !important;
+        padding: 18px 16px !important;
+    }
+}
+
+/* KNN PREMIUM KOREAN EDUCATION THEME */
+
+:root {
+    --knn-navy: #142b49;
+    --knn-blue: #3478c8;
+    --knn-light: #edf5ff;
+    --knn-text: #26364a;
+}
+
+body {
+    background: #f3f6fa !important;
+    color: var(--knn-text);
+    overflow-x: hidden;
+}
+
+/* Wide professional content */
+.page-shell {
+    width: 94% !important;
+    max-width: 1600px !important;
+    margin: auto !important;
+    padding: 30px 40px !important;
+    background: #ffffff !important;
+    box-shadow: 0 10px 45px rgba(20,43,73,.06);
+    border-radius: 0 0 18px 18px;
+}
+
+/* Premium Navbar */
+.navbar {
+    background: #ffffff !important;
+    border-bottom: 1px solid #e8edf4;
+    box-shadow: 0 4px 20px rgba(20,43,73,.04);
+    padding: 15px 4% !important;
+}
+
+.navbar .brand {
+    color: var(--knn-navy) !important;
+}
+
+.navbar #mainNav a {
+    color: #40516a !important;
+    font-weight: 650;
+    transition: .25s;
+}
+
+.navbar #mainNav a:hover {
+    color: var(--knn-blue) !important;
+    background: var(--knn-light) !important;
+}
+
+/* Hero section */
+.hero-banner-bg {
+    border-radius: 22px !important;
+    overflow: hidden;
+    box-shadow: 0 18px 45px rgba(20,43,73,.14) !important;
+}
+
+.hero-banner-content h1 {
+    font-size: clamp(38px, 4.5vw, 62px) !important;
+    font-weight: 850 !important;
+    line-height: 1.12 !important;
+    letter-spacing: -1.5px;
+}
+
+.hero-banner-content p {
+    font-size: 19px !important;
+    line-height: 1.8 !important;
+}
+
+/* Feature cards */
+.feature-card {
+    background: #ffffff !important;
+    border: 1px solid #e8edf5 !important;
+    border-radius: 18px !important;
+    box-shadow: 0 7px 24px rgba(20,43,73,.05) !important;
+    transition: transform .25s, box-shadow .25s;
+}
+
+.feature-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 15px 35px rgba(20,43,73,.11) !important;
+}
+
+.section h2 {
+    color: var(--knn-navy);
+    font-weight: 800;
+}
+
+/* CTA */
+.cta-panel {
+    border-radius: 22px !important;
+    box-shadow: 0 12px 35px rgba(20,43,73,.12);
+}
+
+/* Footer */
+.footer {
+    background: #142b49 !important;
+    color: #eaf1fa !important;
+    padding: 35px 20px !important;
+}
+
+.footer a {
+    color: #ffffff !important;
+}
+
+@media(max-width: 768px) {
+    .page-shell {
+        width: 100% !important;
+        padding: 18px 15px !important;
+    }
+}
+
+/* RESTORE ORIGINAL KNN HOMEPAGE WIDTH */
+
+.knn-home-layout {
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    grid-template-columns: 185px minmax(0, 3fr) 185px !important;
+    gap: 24px !important;
+}
+
+.knn-home-layout > :first-child,
+.knn-home-layout > :nth-child(2),
+.knn-home-layout > :last-child {
+    width: auto !important;
+    min-width: 0 !important;
+}
+
+@media (max-width: 1100px) {
+    .knn-home-layout {
+        grid-template-columns: 1fr 1fr !important;
+    }
+}
+
+@media (max-width: 700px) {
+    .knn-home-layout {
+        display: flex !important;
+        flex-direction: column !important;
+    }
+}
+/* Full-width homepage layout */
+.page-shell {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 24px 3% !important;
+    box-sizing: border-box;
+}
+
+.knn-home-layout {
+    display: grid !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    grid-template-columns: minmax(200px, 250px) minmax(0, 1fr) minmax(200px, 250px) !important;
+    gap: 24px !important;
+    align-items: start;
+}
+
+.knn-home-layout > :first-child,
+.knn-home-layout > :last-child {
+    min-width: 0 !important;
+    padding: 22px !important;
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 20px;
+    box-shadow: 0 8px 28px rgba(30, 41, 59, 0.07);
+}
+
+.knn-home-layout > :nth-child(2) {
+    min-width: 0 !important;
+}
+
+@media (max-width: 1100px) {
+    .knn-home-layout {
+        grid-template-columns: minmax(180px, 230px) minmax(0, 1fr) !important;
+    }
+
+    .knn-home-layout > :last-child {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 700px) {
+    .page-shell {
+        padding: 16px !important;
+    }
+
+    .knn-home-layout {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 16px !important;
+    }
+
+    .knn-home-layout > * {
+        width: 100% !important;
+        box-sizing: border-box;
+    }
 }
