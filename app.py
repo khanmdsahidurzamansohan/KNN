@@ -14,29 +14,39 @@ from dotenv import load_dotenv
 load_dotenv()
 
 app = Flask(__name__)
-app.secret_key = os.getenv(
-    "FLASK_SECRET_KEY",
-    "change-this-secret-key-before-deployment"
-)
+app.secret_key = os.getenv("FLASK_SECRET_KEY")
+
+if not app.secret_key:
+    raise RuntimeError("FLASK_SECRET_KEY is missing!")
+
 
 # === Google OAuth Credentials ===
-GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "give-your-google-client-id-here")
-GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "give-your-google-client-secret-here")
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
+
 def current_user_language(user_id):
     return session.get("user_language", "en")
+if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
+    print("WARNING: Google OAuth credentials are missing!")
+
 from authlib.integrations.flask_client import OAuth
 
 # Google OAuth Configuration
 oauth = OAuth(app)
+
 google = oauth.register(
-    name='google',
-    client_id=os.getenv("GOOGLE_CLIENT_ID"),
-    client_secret=os.getenv("GOOGLE_CLIENT_SECRET"),
-    server_metadata_url='https://accounts.google.com/.well-known/openid-configuration',
+    name="google",
+    client_id=GOOGLE_CLIENT_ID,
+    client_secret=GOOGLE_CLIENT_SECRET,
+    server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
     client_kwargs={
-        'scope': 'openid email profile'
+        "scope": "openid email profile"
     }
 )
+
+def current_user_language(user_id):
+    return session.get("user_language", "en")
+
 
 
 @app.route('/auth/google')
