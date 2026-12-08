@@ -1,4 +1,3 @@
-
 (() => {
     // =====================================
     // HTML ELEMENTS
@@ -11,35 +10,35 @@
     const sourceLanguage = document.getElementById("sourceLanguage");
     const sendButton = document.getElementById("sendButton");
     const chatTitle = document.getElementById("chatTitle");
+    const chatWelcome = document.getElementById("chatWelcome");
+    const chatContactAvatar = document.getElementById("chatContactAvatar");
 
     // =====================================
     // CHAT CONFIGURATION
     // =====================================
 
-   
-const config = window.KNN_CHAT || {};
+    const config = window.KNN_CHAT || {};
 
-const params = new URLSearchParams(window.location.search);
-const conversationParam = params.get("conversation");
+    const params = new URLSearchParams(window.location.search);
+    const conversationParam = params.get("conversation");
 
-const conversationId =
-    conversationParam && /^\d+$/.test(conversationParam)
-        ? Number(conversationParam)
-        : null;
+    const conversationId =
+        conversationParam && /^\d+$/.test(conversationParam)
+            ? Number(conversationParam)
+            : null;
 
-const currentUserId = Number(
-    config.currentUserId ??
-    document.body.dataset.userId ??
-    -1
-);
+    const currentUserId = Number(
+        config.currentUserId ??
+        document.body.dataset.userId ??
+        -1
+    );
 
-let joined = false;
-let loaded = false;
-let sending = false;
+    let joined = false;
+    let loaded = false;
+    let sending = false;
 
-const shownIds = new Set();
-const queuedMessages = [];
-
+    const shownIds = new Set();
+    const queuedMessages = [];
 
     // =====================================
     // STATUS FUNCTIONS
@@ -64,7 +63,6 @@ const queuedMessages = [];
             sourceLanguage.disabled = !enabled;
         }
     }
-
     function setSending(value) {
         sending = value;
 
@@ -86,15 +84,32 @@ const queuedMessages = [];
     // =====================================
 
     function addMessage(message) {
-
         if (!messagesBox || !message) return;
 
-        // Prevent duplicate messages
+        // Update existing message if already displayed
         if (
             message.id !== undefined &&
             message.id !== null &&
             shownIds.has(message.id)
         ) {
+            const existingMessage = messagesBox.querySelector(
+                `[data-message-id="${message.id}"]`
+            );
+
+            if (existingMessage) {
+                const translated = existingMessage.querySelector(
+                    ".translation div"
+                );
+
+                if (translated) {
+                    translated.textContent =
+                        message.translated_text ||
+                        (message.translation_status === "failed"
+                            ? "Translation failed. The original message was saved."
+                            : "Translation is processing...");
+                }
+            }
+
             return;
         }
 
@@ -103,6 +118,11 @@ const queuedMessages = [];
         }
 
         const item = document.createElement("div");
+        item.dataset.messageId = message.id;
+
+        if (message.id !== undefined && message.id !== null) {
+            item.dataset.messageId = String(message.id);
+        }
 
         const mine =
             Number(message.sender_id) === currentUserId;
@@ -141,16 +161,11 @@ const queuedMessages = [];
         const translated = document.createElement("div");
 
         if (message.translated_text) {
-
             translated.textContent = message.translated_text;
-
         } else if (message.translation_status === "failed") {
-
             translated.textContent =
                 "Translation failed. The original message was saved.";
-
         } else {
-
             translated.textContent = "No translation available.";
         }
 
@@ -160,6 +175,10 @@ const queuedMessages = [];
         messagesBox.appendChild(item);
 
         messagesBox.scrollTop = messagesBox.scrollHeight;
+
+        if (chatWelcome) {
+            chatWelcome.style.display = "none";
+        }
     }
 
     // =====================================
@@ -167,7 +186,6 @@ const queuedMessages = [];
     // =====================================
 
     async function loadMessages() {
-
         if (!messagesBox || !conversationId) {
             return;
         }
@@ -180,9 +198,7 @@ const queuedMessages = [];
             : `/api/chat/${conversationId}/messages`;
 
         try {
-
             const response = await fetch(url);
-
             const data = await response.json();
 
             if (!response.ok) {
@@ -207,14 +223,16 @@ const queuedMessages = [];
             queuedMessages.forEach(addMessage);
             queuedMessages.length = 0;
 
+            if (chatWelcome) {
+                chatWelcome.style.display =
+                    messagesBox.children.length === 0 ? "flex" : "none";
+            }
+
             setStatus(
                 "Conversation loaded. You can send messages now."
             );
-
         } catch (error) {
-
             console.error("Load Messages Error:", error);
-
             setStatus(error.message);
         }
     }
@@ -224,16 +242,12 @@ const queuedMessages = [];
     // =====================================
 
     if (typeof window.io !== "function") {
-
         setStatus("Socket.IO could not load. Please refresh the page.");
-
         setSendEnabled(false);
-
         return;
     }
 
     window.socket = window.io();
-
     const socket = window.socket;
 
     // =====================================
@@ -241,9 +255,7 @@ const queuedMessages = [];
     // =====================================
 
     if (messageForm) {
-
         messageForm.addEventListener("submit", (event) => {
-
             event.preventDefault();
 
             const text = messageInput
@@ -251,30 +263,22 @@ const queuedMessages = [];
                 : "";
 
             if (!conversationId || !Number.isFinite(conversationId)) {
-
                 setStatus("Please select a conversation first.");
-
                 return;
             }
 
             if (!text) {
-
                 setStatus("Type a message first.");
-
                 return;
             }
 
             if (text.length > 2000) {
-
                 setStatus("Messages must be 2,000 characters or fewer.");
-
                 return;
             }
 
             if (!joined || !socket.connected) {
-
                 setStatus("Please wait. Connecting to chat...");
-
                 return;
             }
 
@@ -288,17 +292,12 @@ const queuedMessages = [];
 
             // Send message to Flask backend
             socket.emit("send_chat_message", {
-
                 conversation_id: conversationId,
-
                 text: text,
-
                 source_language: selectedLanguage
-
             });
 
             setSending(true);
-
             setStatus("Sending message...");
         });
     }
@@ -308,31 +307,24 @@ const queuedMessages = [];
     // =====================================
 
     socket.on("connect", () => {
-
         console.log(
             "Socket connected! Joining conversation:",
             conversationId
         );
 
         if (!conversationId || !Number.isFinite(conversationId)) {
-
             setStatus(
                 "Connected. Select a conversation or start one."
             );
-
             return;
         }
 
         joined = false;
-
         setSendEnabled(false);
-
         setStatus("Connecting to chat...");
 
         socket.emit("join_chat", {
-
             conversation_id: conversationId
-
         });
     });
 
@@ -341,7 +333,6 @@ const queuedMessages = [];
     // =====================================
 
     socket.on("joined_chat", (data) => {
-
         console.log("Successfully joined chat room:", data);
 
         if (
@@ -351,9 +342,7 @@ const queuedMessages = [];
         }
 
         joined = true;
-
         setSendEnabled(true);
-
         setStatus("Connected. Loading messages...");
 
         if (!loaded) {
@@ -366,7 +355,6 @@ const queuedMessages = [];
     // =====================================
 
     socket.on("new_chat_message", (message) => {
-
         console.log(
             "New message received via socket:",
             message
@@ -380,11 +368,8 @@ const queuedMessages = [];
 
         // If old messages are loading, queue this message
         if (!loaded) {
-
             queuedMessages.push(message);
-
         } else {
-
             addMessage(message);
         }
 
@@ -393,7 +378,6 @@ const queuedMessages = [];
             Number(message.sender_id) === currentUserId;
 
         if (mine) {
-
             if (
                 messageInput &&
                 message.original_text === messageInput.value.trim()
@@ -419,37 +403,29 @@ const queuedMessages = [];
     // CHAT ERROR
     // =====================================
 
-    
-socket.on("chat_error", (data) => {
+    socket.on("chat_error", (data) => {
+        console.error(
+            "CHAT ERROR DETAILS:",
+            JSON.stringify(data, null, 2)
+        );
 
-    console.error(
-        "CHAT ERROR DETAILS:",
-        JSON.stringify(data, null, 2)
-    );
+        setSending(false);
 
-    setSending(false);
-
-    setStatus(
-        data?.error || "A chat error occurred."
-    );
-
-});
-
+        setStatus(
+            data?.error || "A chat error occurred."
+        );
+    });
 
     // =====================================
     // SOCKET DISCONNECT
     // =====================================
 
     socket.on("disconnect", () => {
-
         console.log("Socket disconnected.");
 
         joined = false;
-
         setSending(false);
-
         setSendEnabled(false);
-
         setStatus("Disconnected. Reconnecting...");
     });
 
@@ -458,15 +434,11 @@ socket.on("chat_error", (data) => {
     // =====================================
 
     socket.on("connect_error", (error) => {
-
         console.error("Socket Connection Error:", error);
 
         joined = false;
-
         setSending(false);
-
         setSendEnabled(false);
-
         setStatus("Connection failed. Please check your server.");
     });
 
@@ -475,30 +447,32 @@ socket.on("chat_error", (data) => {
     // =====================================
 
     if (conversationId && Number.isFinite(conversationId)) {
-
         const activeLink = document.querySelector(
             `.friend[href*="conversation=${conversationId}"]`
         );
 
         if (activeLink && chatTitle) {
-
             activeLink.classList.add("active");
 
-            chatTitle.textContent =
-                "Chat with " +
-                activeLink.childNodes[0].textContent.trim();
+            const friendName =
+                activeLink.querySelector(".friend-details strong");
 
+            chatTitle.textContent = friendName
+                ? "Chat with " + friendName.textContent.trim()
+                : "Private conversation";
+
+            if (chatContactAvatar) {
+                chatContactAvatar.textContent = friendName
+                    ? friendName.textContent.trim().charAt(0).toUpperCase()
+                    : "K";
+            }
         } else if (chatTitle) {
-
             chatTitle.textContent = "Private conversation";
         }
 
         setSendEnabled(false);
-
         setStatus("Connecting to chat...");
-
     } else {
-
         if (chatTitle) {
             chatTitle.textContent = "No conversation selected";
         }
@@ -510,5 +484,4 @@ socket.on("chat_error", (data) => {
                 "Start a conversation first";
         }
     }
-
 })();

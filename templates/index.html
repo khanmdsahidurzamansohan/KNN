@@ -41,9 +41,9 @@
     display: grid;
     grid-template-columns: minmax(0, 1.2fr) minmax(300px, .8fr);
     align-items: center;
-    gap: 48px;
-    min-height: 590px;
-    padding: 70px clamp(24px, 5.2vw, 88px) 88px;
+    gap: 36px;
+    min-height: 430px;
+    padding: 44px clamp(24px, 5.2vw, 88px) 64px;
     overflow: hidden;
     isolation: isolate;
     background:
@@ -55,7 +55,7 @@
         ),
         url("{{ url_for('static', filename='images/seoul_tower.jpg') }}");
     background-size: cover;
-    background-position: center;
+    background-position: center 35%;
 }
 
 .knn-hero::before {
@@ -107,12 +107,12 @@
 }
 
 .knn-hero h1 {
-    margin: 0 0 24px;
+    margin: 0 0 18px;
     color: #fff;
-    font-size: clamp(2.8rem, 5.4vw, 5.2rem);
+    font-size: clamp(2.1rem, 3.3vw, 2.9rem);
     font-weight: 850;
-    line-height: 1.04;
-    letter-spacing: -2.8px;
+    line-height: 1.08;
+    letter-spacing: -1.4px;
 }
 
 .knn-hero h1 span {

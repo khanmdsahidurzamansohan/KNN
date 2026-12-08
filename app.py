@@ -1,4 +1,5 @@
-import os
+﻿import os
+import time
 import sqlite3
 from functools import wraps
 
@@ -178,7 +179,7 @@ def init_db():
             profile_pic TEXT
         );
         """)
-        
+
         con.execute("""
         CREATE TABLE IF NOT EXISTS conversations (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -440,58 +441,204 @@ def favorites_page():
     return render_template("favorites.html", rows=rows)
 
 
-# ---------------- GEMINI AI ----------------
+
 
 def ask_gemini(prompt):
     api_key = os.getenv("GEMINI_API_KEY")
 
     if not api_key:
         return None, (
-            "Add GEMINI_API_KEY to your .env file "
-            "to enable AI responses."
+            "GEMINI_API_KEY is missing. "
+            "Please check your .env file."
         )
 
     try:
         from google import genai
+        from google.genai import types
 
-        client = genai.Client(api_key=api_key)
-
-        response = client.models.generate_content(
-            model=os.getenv(
-                "GEMINI_MODEL",
-                "gemini-3.8-flash"
-            ),
-            contents=prompt
+        client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                timeout=60000
+            )
         )
 
-        return response.text, None
+        primary_model = os.getenv(
+            "GEMINI_MODEL",
+            "gemini-3.8-flash"
+        )
+
+        fallback_model = "gemini-3.5-flash-lite"
+
+        models_to_try = [primary_model]
+
+        if fallback_model != primary_model:
+            models_to_try.append(fallback_model)
+
+        last_error = None
+
+
+
+        for model_name in models_to_try:
+
+            for attempt in range(3):
+
+                try:
+                    print(
+                        f"Gemini request: {model_name}, "
+                        f"attempt {attempt + 1}/3"
+                    )
+
+                    response = client.models.generate_content(
+                        model=model_name,
+                        contents=prompt
+                    )
+
+                    if not response.text:
+                        raise ValueError(
+                            "Gemini returned an empty response."
+                        )
+
+                    return response.text.strip(), None
+
+                except Exception as exc:
+
+                    last_error = exc
+
+                    error_code = getattr(exc, "code", None)
+                    error_message = str(exc).lower()
+
+                    retryable = (
+                        error_code in (429, 500, 502, 503, 504)
+                        or "503" in error_message
+                        or "429" in error_message
+                        or "unavailable" in error_message
+                        or "resource exhausted" in error_message
+                        or "internal server error" in error_message
+                        or "deadline exceeded" in error_message
+                    )
+
+                    print(
+                        f"Gemini error ({model_name}): {exc}"
+                    )
+
+                    if not retryable:
+                        break
+
+                    if attempt < 2:
+                        wait_time = 2 ** (attempt + 1)
+
+                        print(
+                            f"Retrying in {wait_time} seconds..."
+                        )
+
+                        time.sleep(wait_time)
+
+        print("All Gemini attempts failed:", last_error)
+
+        return None, (
+            "AI service is temporarily unavailable. "
+            "Please try again in a few moments."
+        )
 
     except Exception as exc:
-        print("Gemini error:", exc)
+
+        print("Gemini setup error:", exc)
+
         return None, (
-            "AI request failed. Check your API key, "
-            "internet connection, model access, and quota."
+            "Could not connect to the AI service. "
+            "Please check your API configuration."
         )
 
+# ---------------- LIVE CHAT TRANSLATION ----------------
 
-def translate_chat_message(text, source_lang, target_lang):
-    source_name = SUPPORTED_LANGUAGES.get(source_lang, source_lang)
-    target_name = SUPPORTED_LANGUAGES.get(target_lang, target_lang)
+def translate_chat_message(text, source_code, target_code):
 
-    if source_lang == target_lang:
+    source_language = SUPPORTED_LANGUAGES.get(source_code)
+    target_language = SUPPORTED_LANGUAGES.get(target_code)
+
+    if not source_language or not target_language:
+        return None, "Unsupported language."
+
+    if source_code == target_code:
         return text, None
 
     prompt = f"""
-Translate the following chat message precisely from {source_name} to {target_name}. 
-Provide ONLY the translated text without extra formatting, explanations, or quotes.
+You are KNN, a professional multilingual translator.
 
-Message: {text}
+Translate the following chat message from
+{source_language} to {target_language}.
+
+Rules:
+- Return only the translated message.
+- Do not add explanations or headings.
+- Preserve the original meaning and tone.
+- Keep names and numbers accurate.
+- Make the translation natural and conversational.
+
+Message:
+{text}
 """
-    translated, error = ask_gemini(prompt)
-    if error:
-        return text, error
-    return translated.strip(), None
 
+    return ask_gemini(prompt)
+# ---------------- BACKGROUND CHAT TRANSLATION ----------------
+
+def translate_chat_message_background(
+    message_id,
+    conversation_id,
+    text,
+    source_code,
+    target_code
+):
+    translated, err = translate_chat_message(
+        text,
+        source_code,
+        target_code
+    )
+
+    status = "completed" if not err else "failed"
+
+    with db() as con:
+        con.execute("""
+            UPDATE chat_messages
+            SET translated_text = ?,
+                translation_status = ?
+            WHERE id = ?
+        """, (
+            translated,
+            status,
+            message_id
+        ))
+        con.commit()
+
+        row = con.execute("""
+            SELECT
+                m.id,
+                m.sender_id,
+                u.name AS sender_name,
+                m.original_text,
+                m.source_language,
+                m.translated_text,
+                m.target_language,
+                m.translation_status,
+                m.created_at
+            FROM chat_messages m
+            JOIN users u ON u.id = m.sender_id
+            WHERE m.id = ?
+        """, (message_id,)).fetchone()
+
+    if row:
+        payload = dict(row)
+        payload["conversation_id"] = conversation_id
+
+        if err:
+            payload["translation_error"] = err
+
+        socketio.emit(
+            "new_chat_message",
+            payload,
+            to=f"conversation_{conversation_id}"
+        )
 
 # ---------------- AI ASSISTANT API ----------------
 
@@ -643,6 +790,31 @@ def favorite_api():
     })
 
 
+
+# ---------------- REMOVE FAVORITE ----------------
+
+@app.route("/api/favorite/<int:favorite_id>", methods=["DELETE"])
+@login_required
+def remove_favorite_api(favorite_id):
+    with db() as con:
+        result = con.execute(
+            """
+            DELETE FROM favorites
+            WHERE id = ? AND user_id = ?
+            """,
+            (favorite_id, session["user_id"])
+        )
+
+        if result.rowcount == 0:
+            return jsonify({
+                "error": "Favorite not found."
+            }), 404
+
+    return jsonify({
+        "message": "Favorite removed successfully."
+    })
+
+
 # ---------------- CHAT & SOCKET ROUTES ----------------
 
 @app.route("/chat")
@@ -650,9 +822,9 @@ def favorite_api():
 def chat_page():
     uid = session["user_id"]
     with db() as con:
-        # বর্তমান লগইন করা ইউজারের নিজস্ব নাম বা ইমেইল ডেটাবেজ থেকে আনা হচ্ছে
+
         current_user = con.execute("SELECT name, email FROM users WHERE id=?", (uid,)).fetchone()
-        
+
         if current_user and current_user["name"] and current_user["name"].strip():
             current_user_name = current_user["name"]
         elif current_user and current_user["email"]:
@@ -663,12 +835,13 @@ def chat_page():
         chats = con.execute("""SELECT c.id AS conversation_id,
             CASE WHEN c.user1_id=? THEN u2.id ELSE u1.id END AS other_user_id,
             CASE WHEN c.user1_id=? THEN u2.name ELSE u1.name END AS other_name,
+            CASE WHEN c.user1_id=? THEN u2.profile_pic ELSE u1.profile_pic END AS other_pic,
             CASE WHEN c.user1_id=? THEN u2.email ELSE u1.email END AS other_email
             FROM conversations c JOIN users u1 ON u1.id=c.user1_id
             JOIN users u2 ON u2.id=c.user2_id
             WHERE c.user1_id=? OR c.user2_id=? ORDER BY c.id DESC""",
-            (uid, uid, uid, uid, uid)).fetchall()
-            
+            (uid, uid, uid, uid, uid, uid)).fetchall()
+
     return render_template("chat.html", chats=chats, languages=SUPPORTED_LANGUAGES,
                            selected_language=current_user_language(uid),
                            current_user_id=uid,
@@ -684,7 +857,7 @@ def chat_page():
 @login_required
 def start_chat():
     try:
-        # JSON অথবা Form data support
+
         data = request.get_json(silent=True) or request.form or {}
 
         friend_email = str(
@@ -972,16 +1145,7 @@ def socket_send_chat_message(data):
 
     target_code = current_user_language(recipient_id)
 
-    # Translate message
-    translated, err = translate_chat_message(
-        text,
-        source_code,
-        target_code
-    )
-
-    status = "completed" if not err else "failed"
-
-    # Save message
+    # Save original message first
     with db() as con:
         cur = con.execute("""
             INSERT INTO chat_messages
@@ -1000,12 +1164,13 @@ def socket_send_chat_message(data):
             uid,
             text,
             source_code,
-            translated,
+            None,
             target_code,
-            status
+            "pending"
         ))
 
         con.commit()
+        message_id = cur.lastrowid
 
         row = con.execute("""
             SELECT
@@ -1021,7 +1186,7 @@ def socket_send_chat_message(data):
             FROM chat_messages m
             JOIN users u ON u.id = m.sender_id
             WHERE m.id = ?
-        """, (cur.lastrowid,)).fetchone()
+        """, (message_id,)).fetchone()
 
     if not row:
         emit("chat_error", {
@@ -1032,16 +1197,22 @@ def socket_send_chat_message(data):
     payload = dict(row)
     payload["conversation_id"] = cid
 
-    if err:
-        payload["translation_error"] = err
-
-    # Send message to everyone in this conversation room
+    # Send original message immediately
     emit(
         "new_chat_message",
         payload,
         to=f"conversation_{cid}"
     )
 
+    # Translate in background
+    socketio.start_background_task(
+        translate_chat_message_background,
+        message_id,
+        cid,
+        text,
+        source_code,
+        target_code
+    )
 
 # =====================================
 # LANGUAGE SETTINGS

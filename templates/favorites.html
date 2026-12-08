@@ -22,6 +22,14 @@
         <p class="preserve-text">{{ item["result_text"] }}</p>
         <button class="btn btn-secondary copy-favorite"
             type="button" data-copy="{{ item['result_text'] }}">Copy result</button>
+
+<button
+    class="btn btn-secondary remove-favorite"
+    type="button"
+    data-id="{{ item['id'] }}">
+    Remove Favorite
+</button>
+
     </article>
     {% endfor %}
 </div>

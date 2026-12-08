@@ -67,6 +67,72 @@ document.addEventListener("DOMContentLoaded", () => {
                 translateBtn.textContent = "Translate Now →";
             }
         });
+
+        // Copy translation result
+        const copyBtn = $("copyResult");
+
+        if (copyBtn) {
+            copyBtn.addEventListener("click", async () => {
+                try {
+                    await navigator.clipboard.writeText(
+                        window.knnLastResult || ""
+                    );
+
+                    copyBtn.textContent = "Copied!";
+
+                    setTimeout(() => {
+                        copyBtn.textContent = "Copy Result";
+                    }, 1800);
+
+                } catch {
+                    alert("Copy failed. Please copy manually.");
+                }
+            });
+        }
+
+        // Save translation to favorites
+        const saveBtn = $("saveFavorite");
+
+        if (saveBtn) {
+            saveBtn.addEventListener("click", async () => {
+                if (!window.knnLastSource || !window.knnLastResult) {
+                    alert("Please translate something first.");
+                    return;
+                }
+
+                saveBtn.disabled = true;
+                saveBtn.textContent = "Saving...";
+
+                try {
+                    const response = await fetch("/api/favorite", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            source: window.knnLastSource,
+                            result: window.knnLastResult
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(data.error || "Could not save favorite.");
+                    }
+
+                    saveBtn.textContent = "✓ Saved to Favorites";
+
+                } catch (error) {
+                    alert(error.message);
+                    saveBtn.textContent = "♡ Save to Favorites";
+
+                } finally {
+                    saveBtn.disabled = false;
+                }
+            });
+        }
+
         return;
     }
 

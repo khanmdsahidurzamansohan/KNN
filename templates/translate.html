@@ -1,54 +1,96 @@
+
 {% extends "base.html" %}
-{% block title %}Translate | KNN{% endblock %}
+{% block title %}Smart Translation | KNN{% endblock %}
 
 {% block content %}
-<div class="page-heading">
+
+<section class="page-heading translate-heading">
     <span class="eyebrow">KNN LANGUAGE ASSISTANT</span>
-    <h1>Smart Translation</h1>
-    <p>Translate Korean and English into English or Bangla.</p>
-</div>
+    <h1>Smart <span class="accent-text">Translation.</span></h1>
+    <p>Break language barriers. Translate Korean, English and Bangla with ease.</p>
+</section>
 
-<section class="tool-panel">
-    <label for="sourceLang">Translate from</label>
-    <select id="sourceLang">
-        <option value="Korean">Korean</option>
-        <option value="English">English</option>
-    </select>
+<section class="tool-panel translate-panel">
 
-    <label for="targetLang">Translate to</label>
-    <select id="targetLang">
-        <option value="English">English</option>
-        <option value="Bangla">Bangla</option>
-        <option value="Korean">Korean</option>
-    </select>
+    <div class="translate-section-title">
+        <h2>Translate your text</h2>
+        <p>Choose languages and enter the text you want to translate.</p>
+    </div>
 
-    <label for="translationInput">Enter your text</label>
-    <textarea id="translationInput" rows="6" maxlength="5000"
-        placeholder="Type Korean or English here..."></textarea>
+    <div class="translate-language-row">
 
-    <p id="charCount">0 / 5000</p>
+        <div class="translate-language-box">
+            <label for="sourceLang">TRANSLATE FROM</label>
+            <select id="sourceLang">
+                <option value="Korean">🇰🇷 Korean</option>
+                <option value="English">🇬🇧 English</option>
+            </select>
+        </div>
 
-    <button type="button" id="translateBtn"
-        class="btn btn-primary btn-full">
+        <div class="translate-arrow">→</div>
+
+        <div class="translate-language-box">
+            <label for="targetLang">TRANSLATE TO</label>
+            <select id="targetLang">
+                <option value="English">🇬🇧 English</option>
+                <option value="Bangla">🇧🇩 Bangla</option>
+                <option value="Korean">🇰🇷 Korean</option>
+            </select>
+        </div>
+
+    </div>
+
+    <div class="translate-input-section">
+        <div class="translate-input-heading">
+            <label for="translationInput">Enter your text</label>
+            <span>Maximum 5000 characters</span>
+        </div>
+
+        <textarea
+            id="translationInput"
+            rows="8"
+            maxlength="5000"
+            placeholder="Type or paste your Korean or English text here..."
+        ></textarea>
+
+        <p id="charCount" class="translate-char-count">0 / 5000</p>
+    </div>
+
+    <button
+        type="button"
+        id="translateBtn"
+        class="btn btn-primary btn-full translate-action-btn"
+    >
         Translate Now →
     </button>
 
     <p id="translationStatus" class="status-message" role="status"></p>
 
-    <div id="translationResult" class="result-card" hidden>
-        <h2>Translation result</h2>
-        <div id="translationOutput" class="result-content"></div>
-        <button type="button" id="copyResult" class="btn btn-secondary">
-            Copy result
-        </button>
+    <div id="translationResult" class="result-card translate-result" hidden>
 
-        {% if current_user %}
-        <button type="button" id="saveFavorite" class="btn btn-secondary">
-            Save to favorites
-        </button>
-        {% endif %}
+        <div class="translate-result-heading">
+            <span class="eyebrow">YOUR TRANSLATION</span>
+            <h2>Translation Result</h2>
+        </div>
+
+        <div id="translationOutput" class="result-content"></div>
+
+        <div class="translate-result-actions">
+            <button type="button" id="copyResult" class="btn btn-secondary">
+                Copy Result
+            </button>
+
+            {% if current_user %}
+            <button type="button" id="saveFavorite" class="btn btn-secondary">
+                ♡ Save to Favorites
+            </button>
+            {% endif %}
+        </div>
+
     </div>
+
 </section>
+
 {% endblock %}
 
 {% block scripts %}

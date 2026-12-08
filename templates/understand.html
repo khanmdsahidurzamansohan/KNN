@@ -1,26 +1,57 @@
+
 {% extends "base.html" %}
 {% block title %}Understand Korean | KNN{% endblock %}
 
 {% block content %}
-<section class="page-heading">
-    <span class="eyebrow">LEARN THE MEANING</span>
+
+<section class="page-heading understand-heading">
+    <span class="eyebrow">KOREAN LANGUAGE ASSISTANT</span>
     <h1>Understand <span class="accent-text">Korean.</span></h1>
-    <p>Explore meaning, tone, context, and useful vocabulary.</p>
+    <p>Discover the meaning, tone, context and vocabulary behind Korean messages.</p>
 </section>
 
-<section class="tool-panel">
-    <label for="understandInput">Korean text or message</label>
-    <textarea id="understandInput" rows="6" maxlength="5000"
-        placeholder="Paste the Korean message you want to understand..."></textarea>
+<section class="tool-panel understand-panel">
 
-    <button class="btn btn-primary btn-full" id="understandBtn">Explain this message →</button>
+    <div class="understand-section-title">
+        <h2>Understand your Korean message</h2>
+        <p>Paste any Korean sentence or message to understand what it really means.</p>
+    </div>
+
+    <div class="understand-input-heading">
+        <label for="understandInput">Your Korean Message</label>
+        <span>Maximum 5000 characters</span>
+    </div>
+
+    <textarea
+        id="understandInput"
+        rows="10"
+        maxlength="5000"
+        placeholder="Paste or type the Korean message you want to understand..."
+    ></textarea>
+
+    <button
+        class="btn btn-primary btn-full understand-action-btn"
+        id="understandBtn"
+        type="button"
+    >
+        Explain This Message →
+    </button>
+
     <div id="understandStatus" class="status-message" role="status"></div>
 
-    <div id="understandResult" class="result-card" hidden>
-        <h2>Explanation</h2>
+    <div id="understandResult" class="result-card understand-result" hidden>
+
+        <div class="understand-result-heading">
+            <span class="eyebrow">AI MESSAGE ANALYSIS</span>
+            <h2>Message Explanation</h2>
+        </div>
+
         <div id="understandOutput" class="result-content"></div>
+
     </div>
+
 </section>
+
 {% endblock %}
 
 {% block scripts %}
